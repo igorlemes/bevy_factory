@@ -1,9 +1,13 @@
-pub use crate::components::belt::BeltSegment;
-pub use crate::components::inventory::Inventory;
 pub use crate::components::assembler::{Assembler, AssemblerState};
+pub use crate::components::belt::BeltSegment;
+pub use crate::components::direction::Direction;
 pub use crate::components::inserter::Inserter;
+pub use crate::components::inventory::Inventory;
+pub use crate::events::{AssemblerCompleted, BeltOverflow, ItemTransferred};
+pub use crate::ids::{ItemId, RecipeId};
+pub use crate::plugin::{FactoryAutoStepPlugin, FactoryPlugin, FactorySchedule};
 pub use crate::resources::item_registry::{ItemMetadata, ItemRegistry};
 pub use crate::resources::recipe_registry::{Recipe, RecipeRegistry};
 pub use crate::resources::simulation_tick::SimulationTick;
 pub use crate::sets::FactorySet;
-pub use crate::plugin::{FactoryPlugin, FactorySchedule};
+pub use crate::spatial::{Footprint, GridPosition, SpatialIndex};
