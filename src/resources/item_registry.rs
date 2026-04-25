@@ -1,13 +1,17 @@
 use bevy::prelude::*;
-use std::collections::HashMap;
+use indexmap::IndexMap;
+
+use crate::ids::ItemId;
 
 /// Global registry mapping an Item ID to its metadata.
-#[derive(Resource, Debug, Default, Clone)]
+#[derive(Resource, Debug, Default, Clone, Reflect)]
+#[reflect(Resource)]
 pub struct ItemRegistry {
-    pub items: HashMap<u32, ItemMetadata>,
+    pub items: IndexMap<ItemId, ItemMetadata>,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Reflect)]
+#[reflect(Debug)]
 pub struct ItemMetadata {
     pub name: String,
     pub stack_size: u16,

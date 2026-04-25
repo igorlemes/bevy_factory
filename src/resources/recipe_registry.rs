@@ -1,15 +1,19 @@
 use bevy::prelude::*;
-use std::collections::HashMap;
+use indexmap::IndexMap;
+
+use crate::ids::{ItemId, RecipeId};
 
 /// Global registry mapping a Recipe ID to its recipe definition.
-#[derive(Resource, Debug, Default, Clone)]
+#[derive(Resource, Debug, Default, Clone, Reflect)]
+#[reflect(Resource)]
 pub struct RecipeRegistry {
-    pub recipes: HashMap<u32, Recipe>,
+    pub recipes: IndexMap<RecipeId, Recipe>,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Reflect)]
+#[reflect(Debug)]
 pub struct Recipe {
-    pub inputs: Vec<(u32, u16)>,
-    pub outputs: Vec<(u32, u16)>,
+    pub inputs: Vec<(ItemId, u16)>,
+    pub outputs: Vec<(ItemId, u16)>,
     pub processing_ticks: u32,
 }

@@ -1,12 +1,15 @@
 use bevy::prelude::*;
+
+use crate::components::belt::BeltSegment;
 use crate::components::inserter::Inserter;
 use crate::components::inventory::Inventory;
-use crate::components::belt::BeltSegment;
+use crate::events::ItemTransferred;
 
 pub fn process_inserters(
     mut inserters: Query<&mut Inserter>,
     mut inventories: Query<&mut Inventory>,
     mut belts: Query<&mut BeltSegment>,
+    mut transferred: MessageWriter<ItemTransferred>,
 ) {
     for mut inserter in &mut inserters {
         if inserter.current_cooldown > 0 {
@@ -25,10 +28,8 @@ pub fn process_inserters(
                     false
                 }
             } else if let Ok(mut belt) = belts.get_mut(target) {
-                let can_enter = belt.buffer.is_empty()
-                    || belt.buffer.back().map_or(true, |(_, p)| *p > 0.1);
-                if can_enter {
-                    belt.buffer.push_back((item, 0.0));
+                if belt.can_accept() {
+                    belt.buffer.push_back((item, 0));
                     true
                 } else {
                     false
@@ -38,6 +39,11 @@ pub fn process_inserters(
             };
 
             if pushed {
+                transferred.write(ItemTransferred {
+                    from: inserter.source,
+                    to: target,
+                    item_id: item,
+                });
                 inserter.held_item = None;
                 inserter.current_cooldown = inserter.transfer_rate_ticks;
             }

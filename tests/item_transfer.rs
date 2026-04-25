@@ -15,14 +15,14 @@ fn setup_test_app() -> App {
     // Seed registries
     let mut item_reg = ItemRegistry::default();
     item_reg.items.insert(
-        1,
+        ItemId(1),
         ItemMetadata {
             name: "Iron Ore".into(),
             stack_size: 100,
         },
     );
     item_reg.items.insert(
-        2,
+        ItemId(2),
         ItemMetadata {
             name: "Iron Plate".into(),
             stack_size: 100,
@@ -32,10 +32,10 @@ fn setup_test_app() -> App {
 
     let mut recipe_reg = RecipeRegistry::default();
     recipe_reg.recipes.insert(
-        1,
+        RecipeId(1),
         Recipe {
-            inputs: vec![(1, 2)],
-            outputs: vec![(2, 1)],
+            inputs: vec![(ItemId(1), 2)],
+            outputs: vec![(ItemId(2), 1)],
             processing_ticks: 2,
         },
     );
@@ -53,7 +53,7 @@ fn test_assembler_produces_output() {
         .spawn((
             Inventory::new(100),
             Assembler {
-                current_recipe: Some(1),
+                current_recipe: Some(RecipeId(1)),
                 progress_ticks: 0,
                 state: AssemblerState::Idle,
             },
@@ -67,12 +67,12 @@ fn test_assembler_produces_output() {
             .query::<&mut Inventory>()
             .get_mut(app.world_mut(), assembler)
             .unwrap();
-        inv.add(1, 4);
+        inv.add(ItemId(1), 4);
     }
 
     // 1 tick to recognise state + 2 ticks of work = at least 3 updates for first output
     for _ in 0..5 {
-        app.update();
+        app.world_mut().run_schedule(FactorySchedule);
     }
 
     let inv = app
@@ -81,7 +81,7 @@ fn test_assembler_produces_output() {
         .get(app.world(), assembler)
         .unwrap();
     assert!(
-        inv.slots.get(&2).copied().unwrap_or(0) > 0,
+        inv.slots.get(&ItemId(2)).copied().unwrap_or(0) > 0,
         "Assembler should have produced at least one Iron Plate"
     );
 }
@@ -100,7 +100,7 @@ fn test_inserter_moves_item_from_inventory_to_belt() {
             .query::<&mut Inventory>()
             .get_mut(app.world_mut(), source)
             .unwrap();
-        inv.add(1, 1);
+        inv.add(ItemId(1), 1);
     }
 
     app.world_mut().spawn(Inserter {
@@ -115,7 +115,7 @@ fn test_inserter_moves_item_from_inventory_to_belt() {
     // Tick 2: cooldown decrements
     // Tick 3: place item into target
     for _ in 0..6 {
-        app.update();
+        app.world_mut().run_schedule(FactorySchedule);
     }
 
     let belt = app
@@ -124,7 +124,7 @@ fn test_inserter_moves_item_from_inventory_to_belt() {
         .get(app.world(), target)
         .unwrap();
     assert!(
-        belt.buffer.iter().any(|(id, _)| *id == 1),
+        belt.buffer.iter().any(|(id, _)| *id == ItemId(1)),
         "Item should have been transferred to the belt"
     );
 }

@@ -1,13 +1,16 @@
 use bevy::prelude::*;
+
 use crate::components::assembler::{Assembler, AssemblerState};
 use crate::components::inventory::Inventory;
+use crate::events::AssemblerCompleted;
 use crate::resources::recipe_registry::RecipeRegistry;
 
 pub fn process_assemblers(
-    mut query: Query<(&mut Assembler, &mut Inventory)>,
+    mut query: Query<(Entity, &mut Assembler, &mut Inventory)>,
     recipes: Res<RecipeRegistry>,
+    mut completed: MessageWriter<AssemblerCompleted>,
 ) {
-    for (mut assembler, mut inventory) in &mut query {
+    for (entity, mut assembler, mut inventory) in &mut query {
         let Some(recipe_id) = assembler.current_recipe else {
             assembler.state = AssemblerState::Idle;
             continue;
@@ -55,6 +58,11 @@ pub fn process_assemblers(
                 inventory.add(*item_id, *count);
             }
             assembler.progress_ticks = 0;
+
+            completed.write(AssemblerCompleted {
+                entity,
+                recipe_id,
+            });
         }
     }
 }

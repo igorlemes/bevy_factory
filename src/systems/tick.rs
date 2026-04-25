@@ -1,4 +1,5 @@
 use bevy::prelude::*;
+
 use crate::resources::simulation_tick::SimulationTick;
 
 pub fn advance_tick(mut tick: ResMut<SimulationTick>) {
