@@ -167,3 +167,206 @@ pub fn update_spatial_index(
         index.insert(e, *pos, fp.unwrap_or(&Footprint::SINGLE));
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_insert_and_get() {
+        let mut index = SpatialIndex::default();
+        let entity = Entity::from(1);
+        let pos = GridPosition::new(5, 3);
+
+        index.insert(entity, pos, &Footprint::SINGLE);
+
+        assert_eq!(index.get(pos), Some(entity));
+        assert_eq!(index.get(GridPosition::new(0, 0)), None);
+        assert_eq!(index.entity_count(), 1);
+        assert_eq!(index.cell_count(), 1);
+    }
+
+    #[test]
+    fn test_remove() {
+        let mut index = SpatialIndex::default();
+        let entity = Entity::from(1);
+        let pos = GridPosition::new(5, 3);
+
+        index.insert(entity, pos, &Footprint::SINGLE);
+        index.remove(entity);
+
+        assert_eq!(index.get(pos), None);
+        assert_eq!(index.entity_count(), 0);
+        assert_eq!(index.cell_count(), 0);
+    }
+
+    #[test]
+    fn test_overwrite_position() {
+        let mut index = SpatialIndex::default();
+        let entity = Entity::from(1);
+        let old_pos = GridPosition::new(5, 3);
+        let new_pos = GridPosition::new(10, 7);
+
+        index.insert(entity, old_pos, &Footprint::SINGLE);
+        index.insert(entity, new_pos, &Footprint::SINGLE);
+
+        assert_eq!(index.get(old_pos), None);
+        assert_eq!(index.get(new_pos), Some(entity));
+        assert_eq!(index.entity_count(), 1);
+        assert_eq!(index.cell_count(), 1);
+    }
+
+    #[test]
+    fn test_neighbor_lookup() {
+        let mut index = SpatialIndex::default();
+        let entity = Entity::from(1);
+        let pos = GridPosition::new(5, 3);
+
+        index.insert(entity, pos, &Footprint::SINGLE);
+
+        assert_eq!(index.get_neighbor(pos, Direction::North), None);
+        assert_eq!(index.get_neighbor(pos, Direction::South), None);
+        assert_eq!(index.get_neighbor(pos, Direction::East), None);
+        assert_eq!(index.get_neighbor(pos, Direction::West), None);
+
+        let north_entity = Entity::from(2);
+        index.insert(north_entity, pos.offset(0, 1), &Footprint::SINGLE);
+        assert_eq!(index.get_neighbor(pos, Direction::North), Some(north_entity));
+    }
+
+    #[test]
+    fn test_is_occupied() {
+        let mut index = SpatialIndex::default();
+        let entity = Entity::from(1);
+        let pos = GridPosition::new(5, 3);
+
+        index.insert(entity, pos, &Footprint::SINGLE);
+
+        assert!(index.is_occupied(pos, &Footprint::SINGLE));
+        assert!(!index.is_occupied(GridPosition::new(0, 0), &Footprint::SINGLE));
+    }
+
+    #[test]
+    fn test_entities_in_area() {
+        let mut index = SpatialIndex::default();
+        let e1 = Entity::from(1);
+        let e2 = Entity::from(2);
+
+        index.insert(e1, GridPosition::new(0, 0), &Footprint::SINGLE);
+        index.insert(e2, GridPosition::new(1, 1), &Footprint::SINGLE);
+
+        let area = Footprint { width: 2, height: 2 };
+        let entities = index.entities_in_area(GridPosition::new(0, 0), &area);
+
+        assert_eq!(entities.len(), 2);
+        assert!(entities.contains(&e1));
+        assert!(entities.contains(&e2));
+    }
+
+    #[test]
+    fn test_large_footprint() {
+        let mut index = SpatialIndex::default();
+        let entity = Entity::from(1);
+        let pos = GridPosition::new(0, 0);
+        let footprint = Footprint { width: 3, height: 2 };
+
+        index.insert(entity, pos, &footprint);
+
+        assert_eq!(index.cell_count(), 6);
+        assert_eq!(index.entity_count(), 1);
+
+        // All cells in the footprint should map to the same entity
+        for x in 0..3 {
+            for y in 0..2 {
+                assert_eq!(index.get(GridPosition::new(x, y)), Some(entity));
+            }
+        }
+
+        // Outside cells should be empty
+        assert_eq!(index.get(GridPosition::new(3, 0)), None);
+    }
+
+    #[test]
+    fn test_footprint_overlap_prevention() {
+        let mut index = SpatialIndex::default();
+        let e1 = Entity::from(1);
+
+        index.insert(e1, GridPosition::new(0, 0), &Footprint { width: 2, height: 2 });
+
+        // Overlapping footprint should detect the occupied cell
+        assert!(index.is_occupied(GridPosition::new(1, 1), &Footprint::SINGLE));
+
+        // Non-overlapping footprint should be free
+        assert!(!index.is_occupied(GridPosition::new(2, 2), &Footprint::SINGLE));
+    }
+
+    #[test]
+    fn test_grid_position_neighbors() {
+        let pos = GridPosition::new(5, 5);
+        let neighbors = pos.neighbors_4();
+
+        assert!(neighbors.contains(&GridPosition::new(5, 6))); // North
+        assert!(neighbors.contains(&GridPosition::new(6, 5))); // East
+        assert!(neighbors.contains(&GridPosition::new(5, 4))); // South
+        assert!(neighbors.contains(&GridPosition::new(4, 5))); // West
+    }
+
+    #[test]
+    fn test_direction_offset() {
+        assert_eq!(Direction::North.offset(), (0, 1));
+        assert_eq!(Direction::South.offset(), (0, -1));
+        assert_eq!(Direction::East.offset(), (1, 0));
+        assert_eq!(Direction::West.offset(), (-1, 0));
+    }
+
+    #[test]
+    fn test_direction_rotations() {
+        assert_eq!(Direction::North.rotate_cw(), Direction::East);
+        assert_eq!(Direction::East.rotate_cw(), Direction::South);
+        assert_eq!(Direction::South.rotate_cw(), Direction::West);
+        assert_eq!(Direction::West.rotate_cw(), Direction::North);
+
+        assert_eq!(Direction::North.rotate_ccw(), Direction::West);
+        assert_eq!(Direction::West.rotate_ccw(), Direction::South);
+        assert_eq!(Direction::South.rotate_ccw(), Direction::East);
+        assert_eq!(Direction::East.rotate_ccw(), Direction::North);
+    }
+
+    #[test]
+    fn test_footprint_iter_offsets() {
+        let fp = Footprint { width: 2, height: 3 };
+        let offsets: Vec<(i32, i32)> = fp.iter_offsets().collect();
+        assert_eq!(offsets.len(), 6);
+        assert!(offsets.contains(&(0, 0)));
+        assert!(offsets.contains(&(1, 0)));
+        assert!(offsets.contains(&(0, 1)));
+        assert!(offsets.contains(&(1, 1)));
+        assert!(offsets.contains(&(0, 2)));
+        assert!(offsets.contains(&(1, 2)));
+    }
+
+    #[test]
+    fn test_grid_position_with_layer() {
+        let pos = GridPosition::with_layer(1, 2, 3);
+        assert_eq!(pos.x, 1);
+        assert_eq!(pos.y, 2);
+        assert_eq!(pos.layer, 3);
+    }
+
+    #[test]
+    fn test_direction_opposite() {
+        assert_eq!(Direction::North.opposite(), Direction::South);
+        assert_eq!(Direction::South.opposite(), Direction::North);
+        assert_eq!(Direction::East.opposite(), Direction::West);
+        assert_eq!(Direction::West.opposite(), Direction::East);
+    }
+
+    #[test]
+    fn test_direction_all() {
+        assert_eq!(Direction::ALL.len(), 4);
+        assert!(Direction::ALL.contains(&Direction::North));
+        assert!(Direction::ALL.contains(&Direction::East));
+        assert!(Direction::ALL.contains(&Direction::South));
+        assert!(Direction::ALL.contains(&Direction::West));
+    }
+}

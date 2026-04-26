@@ -3,5 +3,20 @@ name = "bevy_factory"
 version = "0.1.0"
 edition = "2021"
 
+[features]
+default = []
+bevy_ecs_tilemap = ["dep:bevy_ecs_tilemap"]
+bevy_simple_tilemap = ["dep:bevy_simple_tilemap"]
+bevy_voxel_world = ["dep:bevy_voxel_world"]
+
 [dependencies]
 bevy = "0.18"
+indexmap = "2"
+
+bevy_ecs_tilemap = { version = "0.18", optional = true }
+bevy_simple_tilemap = { version = "0.15", optional = true }
+bevy_voxel_world = { version = "0.8", optional = true }
+
+[[example]]
+name = "ecs_tilemap"
+required-features = ["bevy_ecs_tilemap"]

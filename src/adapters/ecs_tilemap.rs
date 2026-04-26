@@ -32,7 +32,7 @@ pub fn to_tile_pos(map: &EcsTilemapMapping, pos: GridPosition) -> Option<TilePos
     if local.x < 0 || local.y < 0 {
         return None;
     }
-    let mut tx = local.x as u32;
+    let tx = local.x as u32;
     let mut ty = local.y as u32;
     if map.flip_y {
         ty = map.map_size.y.saturating_sub(1).saturating_sub(ty);
